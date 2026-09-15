@@ -1,0 +1,67 @@
+{
+  "manifest_version": 3,
+  "name": "__MSG_extName__",
+  "version": "5.0.5",
+  "description": "__MSG_extDescription__",
+  "default_locale": "ko",
+  "action": {},
+  "icons": {
+    "16": "images/icon/icon-16.png",
+    "32": "images/icon/icon-32.png",
+    "48": "images/icon/icon-48.png",
+    "128": "images/icon/icon-128.png"
+  },
+  "background": {
+    "service_worker": "service-worker-loader.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "js": [
+        "assets/index.tsx-loader-R6czY3Ma.js"
+      ],
+      "matches": [
+        "https://learn.hansung.ac.kr/**"
+      ]
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "matches": [
+        "*://*/*"
+      ],
+      "resources": [
+        "assets/*",
+        "assets/*.css",
+        "*.webp",
+        "*.png",
+        "*.jpg",
+        "*.jpeg",
+        "*.gif"
+      ],
+      "use_dynamic_url": false
+    },
+    {
+      "matches": [
+        "https://learn.hansung.ac.kr/*"
+      ],
+      "resources": [
+        "assets/icon-SeVnIABo.webp",
+        "assets/thung-C9oFKqlU.webp",
+        "assets/vendor-radix-D-ypkmai.js",
+        "assets/vendor-i18n-DY9ye5YP.js",
+        "assets/vendor-motion-CQhsUiTf.js",
+        "assets/vendor-dnd-ChugzLjK.js",
+        "assets/mockData-BS_tfMRm.js",
+        "assets/index.tsx-DlC1Z_4g.js"
+      ],
+      "use_dynamic_url": false
+    }
+  ],
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://learn.hansung.ac.kr/*"
+  ]
+}

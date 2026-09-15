@@ -2,16 +2,20 @@ import { describe, it, expect } from 'vitest';
 import { makeVodKey, makeItemKey, makeVodGroupKey } from '@/lib/generateKey';
 
 describe('makeVodKey', () => {
-  it('courseId-title-week 형식의 키 생성', () => {
-    expect(makeVodKey('123', '강의1', 3)).toBe('123-강의1-3');
+  it('courseId-url-week 형식의 키 생성', () => {
+    expect(makeVodKey({ courseId: '123', url: '/mod/vod/view.php?id=9', week: 3 })).toBe(
+      '123-/mod/vod/view.php?id=9-3'
+    );
   });
 
   it('빈 문자열도 키 생성', () => {
-    expect(makeVodKey('', '', 0)).toBe('--0');
+    expect(makeVodKey({ courseId: '', url: '', week: 0 })).toBe('--0');
   });
 
-  it('특수문자 포함', () => {
-    expect(makeVodKey('c-1', 'A/B', 1)).toBe('c-1-A/B-1');
+  it('제목이 같아도 url이 다르면 다른 키 — 같은 주차 동명 영상이 사라지지 않는다', () => {
+    const a = makeVodKey({ courseId: 'c1', url: '/mod/vod/view.php?id=1', week: 3 });
+    const b = makeVodKey({ courseId: 'c1', url: '/mod/vod/view.php?id=2', week: 3 });
+    expect(a).not.toBe(b);
   });
 });
 
@@ -49,9 +53,10 @@ describe('makeVodGroupKey', () => {
 
 describe('키 충돌 검증', () => {
   it('makeVodKey - 서로 다른 입력은 다른 키 생성', () => {
-    expect(makeVodKey('C1', '강의1', 1)).not.toBe(makeVodKey('C1', '강의1', 2));
-    expect(makeVodKey('C1', '강의1', 1)).not.toBe(makeVodKey('C2', '강의1', 1));
-    expect(makeVodKey('C1', '강의1', 1)).not.toBe(makeVodKey('C1', '강의2', 1));
+    const base = { courseId: 'C1', url: '/v1', week: 1 };
+    expect(makeVodKey(base)).not.toBe(makeVodKey({ ...base, week: 2 }));
+    expect(makeVodKey(base)).not.toBe(makeVodKey({ ...base, courseId: 'C2' }));
+    expect(makeVodKey(base)).not.toBe(makeVodKey({ ...base, url: '/v2' }));
   });
 
   it('makeItemKey - 서로 다른 입력은 다른 키 생성', () => {

@@ -90,7 +90,10 @@ export function useCourseData(courses: CourseBase[]) {
         cachedQuizMap.set(q.courseId, arr);
       }
 
-      await Promise.all(
+      // allSettled: 과목 하나가 통째로 실패해도 나머지 과목의 데이터는 살린다.
+      // Promise.all이면 한 과목의 네트워크 실패가 새로고침 전체를 무효로 만들어
+      // 멀쩡한 과목의 영상까지 화면에서 사라졌다.
+      const settledCourses = await Promise.allSettled(
         courses.map(async (course) => {
           const scraped = await scrapeCourseData(
             course.courseId,
@@ -102,7 +105,7 @@ export function useCourseData(courses: CourseBase[]) {
             vods,
             mergeVodWithAttendance(course, scraped.vodDataArray, scraped.vodAttendanceArray),
             seenVods,
-            (v) => makeVodKey(v.courseId, v.title, v.week)
+            makeVodKey
           );
           deduplicateInto(assigns, mergeDueDateItems(course, scraped.assignDataArray), seenAssigns, (a) =>
             makeItemKey(a.courseId, a.title, a.dueDate ?? '')
@@ -110,27 +113,47 @@ export function useCourseData(courses: CourseBase[]) {
           deduplicateInto(quizzes, mergeDueDateItems(course, scraped.quizDataArray), seenQuizzes, (q) =>
             makeItemKey(q.courseId, q.title, q.dueDate ?? '')
           );
+          return course.courseId;
         })
       );
 
-      // Storage: 전체 데이터 저장 (강의 페이지 등에서 사용)
-      saveDataToStorage('vod', vods);
-      saveDataToStorage('assign', assigns);
-      saveDataToStorage('quiz', quizzes);
+      const failedCourseIds = new Set<string>();
+      settledCourses.forEach((result, i) => {
+        if (result.status === 'rejected') {
+          failedCourseIds.add(courses[i].courseId);
+          logger.course.warn(`[${courses[i].courseId}] 강의 데이터 수집 실패`, result.reason);
+        }
+      });
 
-      // State: 대시보드 표시용 날짜 필터링 적용
-      // refreshCourseData 실행 중 addCourseData로 추가된 다른 과목 데이터를 보존
-      const refreshedCourseIds = new Set(courses.map((c) => c.courseId));
+      // 전 과목이 실패했을 때만 에러로 처리한다
+      if (courses.length > 0 && failedCourseIds.size === courses.length) {
+        throw new Error('모든 과목의 강의 데이터 수집 실패');
+      }
+
+      // 실패한 과목은 이번 새로고침 결과가 없으므로, 덮어쓰지 말고 직전 데이터를 남긴다.
+      // 그러지 않으면 일시적인 실패 한 번에 그 과목 영상이 통째로 사라진다.
+      const keepStale = <T extends { courseId: string }>(stored: T[] | null, fresh: T[]): T[] => [
+        ...(stored ?? []).filter((item) => failedCourseIds.has(item.courseId)),
+        ...fresh,
+      ];
+
+      // Storage: 전체 데이터 저장 (강의 페이지 등에서 사용)
+      loadDataFromStorage<Vod[]>('vod', (stored) => saveDataToStorage('vod', keepStale(stored, vods)));
+      loadDataFromStorage<Assign[]>('assign', (stored) => saveDataToStorage('assign', keepStale(stored, assigns)));
+      loadDataFromStorage<Quiz[]>('quiz', (stored) => saveDataToStorage('quiz', keepStale(stored, quizzes)));
+
+      // State: 성공한 과목만 갈아끼운다 (실패한 과목과 addCourseData로 추가된 과목은 보존)
+      const succeededCourseIds = new Set(courses.map((c) => c.courseId).filter((id) => !failedCourseIds.has(id)));
       setVods((prev) => {
-        const kept = prev.filter((v) => !refreshedCourseIds.has(v.courseId));
+        const kept = prev.filter((v) => !succeededCourseIds.has(v.courseId));
         return [...kept, ...vods];
       });
       setAssigns((prev) => {
-        const kept = prev.filter((a) => !refreshedCourseIds.has(a.courseId));
+        const kept = prev.filter((a) => !succeededCourseIds.has(a.courseId));
         return [...kept, ...filterItemsForDisplay(assigns)];
       });
       setQuizzes((prev) => {
-        const kept = prev.filter((q) => !refreshedCourseIds.has(q.courseId));
+        const kept = prev.filter((q) => !succeededCourseIds.has(q.courseId));
         return [...kept, ...filterItemsForDisplay(quizzes)];
       });
 
@@ -159,8 +182,8 @@ export function useCourseData(courses: CourseBase[]) {
       // Storage: 전체 데이터 저장
       loadDataFromStorage<Vod[]>('vod', (stored) => {
         const all = [...(stored ?? [])];
-        const seen = new Set(all.map((v) => makeVodKey(v.courseId, v.title, v.week)));
-        deduplicateInto(all, newVods, seen, (v) => makeVodKey(v.courseId, v.title, v.week));
+        const seen = new Set(all.map(makeVodKey));
+        deduplicateInto(all, newVods, seen, makeVodKey);
         saveDataToStorage('vod', all);
       });
       loadDataFromStorage<Assign[]>('assign', (stored) => {
@@ -181,9 +204,9 @@ export function useCourseData(courses: CourseBase[]) {
       const filteredNewQuizzes = filterItemsForDisplay(newQuizzes);
 
       setVods((prev) => {
-        const seen = new Set(prev.map((v) => makeVodKey(v.courseId, v.title, v.week)));
+        const seen = new Set(prev.map(makeVodKey));
         const merged = [...prev];
-        deduplicateInto(merged, newVods, seen, (v) => makeVodKey(v.courseId, v.title, v.week));
+        deduplicateInto(merged, newVods, seen, makeVodKey);
         return merged;
       });
 

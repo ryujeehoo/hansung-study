@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { Vod, Assign, Quiz, CourseBase } from '@/types';
 import { loadDataFromStorage, saveDataToStorage } from '@/lib/storage';
 import { scrapeCourseData } from '@/lib/fetchCourseData';
-import { hasDeadlinePassed, isCurrentDateByDate } from '@/lib/utils';
+import { countsForAttendance, isCurrentDateByDate } from '@/lib/utils';
 import { makeItemKey, makeVodKey } from '@/lib/generateKey';
 import { mergeVodWithAttendance, mergeDueDateItems } from '@/lib/transformCourseData';
 import { deduplicateInto } from '@/lib/deduplicateInto';
@@ -23,12 +23,12 @@ const skipDateFilter = !!import.meta.env.VITE_MOCK_SKIP_DATE_FILTER;
 /**
  * 대시보드에 보여줄 VOD 선별
  *
- * 마감이 이미 지난 주차는 지금 들어도 출석이 바뀌지 않으므로 숨긴다.
- * 기간이 아직 시작되지 않은(미리 공개된) 다음 주차와 기간 표기가 없는 상시 열람 영상은 보여준다.
+ * 출석을 아직 챙길 수 있는 영상만 남긴다 — 마감이 지난 주차와 출석인정 기간이 아예 없는
+ * 보충 영상(과제 설명·예제풀이 등)은 숨긴다. 미리 공개된 다음 주차는 예습용으로 보여준다.
  * 저장소에는 전부 남기고 화면에서만 거른다 — 나중에 규칙이 바뀌어도 다시 긁을 필요가 없다.
  */
 function filterVodsForDisplay(vods: Vod[]): Vod[] {
-  return skipDateFilter ? vods : vods.filter((v) => !hasDeadlinePassed(v.range));
+  return skipDateFilter ? vods : vods.filter((v) => countsForAttendance(v.range));
 }
 
 function filterItemsForDisplay<T extends { dueDate: string | null }>(items: T[]): T[] {

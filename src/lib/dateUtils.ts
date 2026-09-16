@@ -42,6 +42,16 @@ export function hasDeadlinePassed(range: string | null): boolean {
   return new Date() > parseDate(end);
 }
 
+/**
+ * 아직 출석을 챙길 수 있는 영상인지
+ *
+ * 출석인정 기간이 걸려 있고(= 출석 대상) 마감이 남아 있어야 참이다.
+ * 기간 표기가 없는 영상은 과제 설명·예제풀이 같은 보충 자료로 출석과 무관하므로 거짓.
+ */
+export function countsForAttendance(range: string | null): boolean {
+  return extractEndDate(range) !== null && !hasDeadlinePassed(range);
+}
+
 export function isWithinSevenDays(date: string) {
   const diffDays = (new Date(date).getTime() - Date.now()) / MS_PER_DAY;
   return diffDays <= 7 && diffDays >= 0;

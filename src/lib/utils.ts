@@ -11,6 +11,7 @@ export {
   isCurrentDateInRange,
   isCurrentDateByDate,
   hasDeadlinePassed,
+  countsForAttendance,
   isWithinSevenDays,
   extractEndDate,
   calculateDueDate,

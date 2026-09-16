@@ -86,10 +86,10 @@ describe('selectPlayerQueue', () => {
     expect(selectPlayerQueue([이번주3주차], new Set()).map((v) => v.url)).toEqual(['/v3']);
   });
 
-  it('출석인정 기간 표기가 없는 영상은 큐에 포함하되 맨 뒤로 보낸다', () => {
-    const 기간없음 = vod({ week: 5, title: '상시 영상', url: '/v5', range: null });
-    const result = selectPlayerQueue([기간없음, 이번주3주차], new Set());
-    expect(result.map((v) => v.url)).toEqual(['/v3', '/v5']);
+  it('출석인정 기간이 없는 보충 영상(과제 설명 등)은 제외한다', () => {
+    const 보충영상 = vod({ week: 5, title: '프로그래밍과제 제출시 관련 안내', url: '/v5', range: null });
+    const result = selectPlayerQueue([보충영상, 이번주3주차], new Set());
+    expect(result.map((v) => v.url)).toEqual(['/v3']);
   });
 
   it('원본 배열을 변형하지 않는다', () => {

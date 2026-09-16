@@ -18,7 +18,7 @@
   "content_scripts": [
     {
       "js": [
-        "assets/index.tsx-loader-BO4aMz90.js"
+        "assets/index.tsx-loader-HlLbZ1ts.js"
       ],
       "matches": [
         "https://learn.hansung.ac.kr/**"
@@ -53,7 +53,7 @@
         "assets/vendor-motion-CQhsUiTf.js",
         "assets/vendor-dnd-ChugzLjK.js",
         "assets/mockData-BS_tfMRm.js",
-        "assets/index.tsx-BvRemYaF.js"
+        "assets/index.tsx-DTRXF4rm.js"
       ],
       "use_dynamic_url": false
     }

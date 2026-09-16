@@ -4,6 +4,7 @@ import {
   isCurrentDateInRange,
   isCurrentDateByDate,
   hasDeadlinePassed,
+  countsForAttendance,
   isWithinSevenDays,
   extractEndDate,
   calculateDueDate,
@@ -370,5 +371,36 @@ describe('hasDeadlinePassed', () => {
 
   it('구분자가 없는 문자열이면 거짓', () => {
     expect(hasDeadlinePassed('2026-09-06')).toBe(false);
+  });
+});
+
+describe('countsForAttendance', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-09-16T10:00:00'));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('진행 중인 기간이면 참', () => {
+    expect(countsForAttendance('2026-09-14 00:00:00 ~ 2026-09-20 23:59:59')).toBe(true);
+  });
+
+  it('미리 공개된 다음 주차면 참', () => {
+    expect(countsForAttendance('2026-09-21 00:00:00 ~ 2026-09-27 23:59:59')).toBe(true);
+  });
+
+  it('마감이 지났으면 거짓', () => {
+    expect(countsForAttendance('2026-08-31 00:00:00 ~ 2026-09-06 23:59:59')).toBe(false);
+  });
+
+  it('출석인정 기간이 없는 보충 영상이면 거짓', () => {
+    expect(countsForAttendance(null)).toBe(false);
+  });
+
+  it('구분자 없는 단일 날짜도 출석 대상이 아니다', () => {
+    expect(countsForAttendance('2026-09-06')).toBe(false);
   });
 });

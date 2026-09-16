@@ -10,6 +10,7 @@ export { isAttended, isAbsent } from './attendance';
 export {
   isCurrentDateInRange,
   isCurrentDateByDate,
+  hasDeadlinePassed,
   isWithinSevenDays,
   extractEndDate,
   calculateDueDate,

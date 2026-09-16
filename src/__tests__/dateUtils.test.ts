@@ -3,6 +3,7 @@ import {
   parseDate,
   isCurrentDateInRange,
   isCurrentDateByDate,
+  hasDeadlinePassed,
   isWithinSevenDays,
   extractEndDate,
   calculateDueDate,
@@ -338,5 +339,36 @@ describe('timeAgo', () => {
   it('정확히 1시간 전은 hoursAgo', () => {
     const oneHourAgo = Date.now() - 60 * 60 * 1000;
     expect(timeAgo(oneHourAgo)).toContain('date.hoursAgo');
+  });
+});
+
+describe('hasDeadlinePassed', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-09-15T12:00:00'));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('마감이 지난 기간이면 참', () => {
+    expect(hasDeadlinePassed('2026-08-31 00:00:00 ~ 2026-09-06 23:59:59')).toBe(true);
+  });
+
+  it('진행 중인 기간이면 거짓', () => {
+    expect(hasDeadlinePassed('2026-09-14 00:00:00 ~ 2026-09-20 23:59:59')).toBe(false);
+  });
+
+  it('아직 시작 전인 기간(미리 공개된 다음 주차)이면 거짓', () => {
+    expect(hasDeadlinePassed('2026-09-21 00:00:00 ~ 2026-09-27 23:59:59')).toBe(false);
+  });
+
+  it('기간 표기가 없으면(상시 열람) 거짓', () => {
+    expect(hasDeadlinePassed(null)).toBe(false);
+  });
+
+  it('구분자가 없는 문자열이면 거짓', () => {
+    expect(hasDeadlinePassed('2026-09-06')).toBe(false);
   });
 });

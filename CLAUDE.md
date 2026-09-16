@@ -80,9 +80,10 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 원본과 다른 점:
 
-- **출석인정 기간으로 VOD를 거르지 않는다.** 기간이 끝난 주차(결석 처리분)와 기간 전에 미리 공개된
-  다음 주차도 전부 표시·재생한다. 원본은 `isCurrentDateInRange`로 "지금 기간 안"만 남겨서
-  결석분과 미리 공개된 주차가 통째로 사라졌다.
+- **미리 공개된 다음 주차를 표시·재생한다.** 원본은 `isCurrentDateInRange`로 "지금 기간 안"만
+  남겨서, 기간이 아직 시작되지 않은 주차가 통째로 사라졌다. 이제 `hasDeadlinePassed`로
+  **마감이 지난 것만** 거른다 — 마감 전(진행 중·미리 공개)과 기간 표기가 없는 상시 열람 영상은 보인다.
+  저장소에는 마감 지난 것도 전부 남기고 화면에서만 거른다.
 - **구글 캘린더 연동 없음.** `identity` 권한과 OAuth 설정을 제거했다.
 - **CI/릴리스 워크플로 없음.** 웹스토어 배포·디스코드 알림·release-please를 쓰지 않는다.
 - **`dist/`를 커밋한다.** Node 없이 바로 압축해제 로드할 수 있도록.

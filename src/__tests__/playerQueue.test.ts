@@ -56,9 +56,9 @@ describe('selectPlayerQueue', () => {
     weeklyAttendance: 'O',
   });
 
-  it('기간이 끝난 결석 처리분을 큐에 포함한다', () => {
+  it('마감이 지난 영상은 제외한다 — 지금 들어도 출석이 되지 않는다', () => {
     const result = selectPlayerQueue([결석1주차], new Set());
-    expect(result.map((v) => v.url)).toEqual(['/v1']);
+    expect(result).toEqual([]);
   });
 
   it('기간이 아직 시작되지 않은(미리 공개된) 다음 주차를 큐에 포함한다', () => {
@@ -76,9 +76,14 @@ describe('selectPlayerQueue', () => {
     expect(result.map((v) => v.url)).toEqual(['/v3']);
   });
 
-  it('마감이 급한 순으로 정렬한다 — 결석분 → 이번 주 → 다음 주', () => {
+  it('마감이 급한 순으로 정렬한다 — 이번 주 → 미리 공개된 다음 주', () => {
     const result = selectPlayerQueue([미리공개4주차, 이번주3주차, 수강완료2주차, 결석1주차], new Set());
-    expect(result.map((v) => v.url)).toEqual(['/v1', '/v3', '/v4']);
+    expect(result.map((v) => v.url)).toEqual(['/v3', '/v4']);
+  });
+
+  it('마감 당일 23:59:59 이전이면 아직 포함한다', () => {
+    // NOW = 2026-09-15 12:00, 3주차 마감은 2026-09-20 23:59:59
+    expect(selectPlayerQueue([이번주3주차], new Set()).map((v) => v.url)).toEqual(['/v3']);
   });
 
   it('출석인정 기간 표기가 없는 영상은 큐에 포함하되 맨 뒤로 보낸다', () => {

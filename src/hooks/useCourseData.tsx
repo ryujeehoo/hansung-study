@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { Vod, Assign, Quiz, CourseBase } from '@/types';
 import { loadDataFromStorage, saveDataToStorage } from '@/lib/storage';
 import { scrapeCourseData } from '@/lib/fetchCourseData';
-import { isCurrentDateByDate } from '@/lib/utils';
+import { hasDeadlinePassed, isCurrentDateByDate } from '@/lib/utils';
 import { makeItemKey, makeVodKey } from '@/lib/generateKey';
 import { mergeVodWithAttendance, mergeDueDateItems } from '@/lib/transformCourseData';
 import { deduplicateInto } from '@/lib/deduplicateInto';
@@ -20,9 +20,16 @@ import {
 
 const skipDateFilter = !!import.meta.env.VITE_MOCK_SKIP_DATE_FILTER;
 
-// VOD는 출석인정 기간으로 거르지 않는다.
-// fetchVodList가 LMS에서 잠긴(.dimmed) 활동을 이미 제외하므로 여기 남은 VOD는 전부 지금 열람 가능하며,
-// 기간이 끝난 주차(결석 처리분)와 기간 전에 미리 공개된 다음 주차도 그대로 보여야 한다.
+/**
+ * 대시보드에 보여줄 VOD 선별
+ *
+ * 마감이 이미 지난 주차는 지금 들어도 출석이 바뀌지 않으므로 숨긴다.
+ * 기간이 아직 시작되지 않은(미리 공개된) 다음 주차와 기간 표기가 없는 상시 열람 영상은 보여준다.
+ * 저장소에는 전부 남기고 화면에서만 거른다 — 나중에 규칙이 바뀌어도 다시 긁을 필요가 없다.
+ */
+function filterVodsForDisplay(vods: Vod[]): Vod[] {
+  return skipDateFilter ? vods : vods.filter((v) => !hasDeadlinePassed(v.range));
+}
 
 function filterItemsForDisplay<T extends { dueDate: string | null }>(items: T[]): T[] {
   return skipDateFilter ? items : items.filter((item) => item.dueDate === null || isCurrentDateByDate(item.dueDate));
@@ -155,7 +162,7 @@ export function useCourseData(courses: CourseBase[]) {
       const succeededCourseIds = new Set(courses.map((c) => c.courseId).filter((id) => !failedCourseIds.has(id)));
       setVods((prev) => {
         const kept = prev.filter((v) => !succeededCourseIds.has(v.courseId));
-        return [...kept, ...vods];
+        return [...kept, ...filterVodsForDisplay(vods)];
       });
       setAssigns((prev) => {
         const kept = prev.filter((a) => !succeededCourseIds.has(a.courseId));
@@ -208,14 +215,15 @@ export function useCourseData(courses: CourseBase[]) {
         saveDataToStorage('quiz', all);
       });
 
-      // State: 대시보드 표시용 필터링된 데이터만 (VOD는 기간 필터 없이 전부)
+      // State: 대시보드 표시용 필터링된 데이터만
+      const filteredNewVods = filterVodsForDisplay(newVods);
       const filteredNewAssigns = filterItemsForDisplay(newAssigns);
       const filteredNewQuizzes = filterItemsForDisplay(newQuizzes);
 
       setVods((prev) => {
         const seen = new Set(prev.map(makeVodKey));
         const merged = [...prev];
-        deduplicateInto(merged, newVods, seen, makeVodKey);
+        deduplicateInto(merged, filteredNewVods, seen, makeVodKey);
         return merged;
       });
 
@@ -324,7 +332,7 @@ export function useCourseData(courses: CourseBase[]) {
 
       setRemainingTime((now - lastRequest) / REFRESH_INTERVAL_MS);
       loadDataFromStorage<Vod[]>('vod', (data) => {
-        if (data) setVods(byTracked(data));
+        if (data) setVods(filterVodsForDisplay(byTracked(data)));
       });
       loadDataFromStorage<Assign[]>('assign', (data) => {
         if (data) setAssigns(filterItemsForDisplay(byTracked(data)));

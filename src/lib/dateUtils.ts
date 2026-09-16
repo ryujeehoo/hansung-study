@@ -30,6 +30,18 @@ export function isCurrentDateByDate(date: string | null) {
   return new Date() <= new Date(date);
 }
 
+/**
+ * 출석인정 기간이 이미 끝났는지
+ *
+ * 기간 표기가 없는 영상(상시 열람)은 마감이 없으므로 false.
+ * 기간이 아직 시작되지 않은 영상(미리 공개된 다음 주차)도 false — 지난 것만 참이다.
+ */
+export function hasDeadlinePassed(range: string | null): boolean {
+  const end = extractEndDate(range);
+  if (!end) return false;
+  return new Date() > parseDate(end);
+}
+
 export function isWithinSevenDays(date: string) {
   const diffDays = (new Date(date).getTime() - Date.now()) / MS_PER_DAY;
   return diffDays <= 7 && diffDays >= 0;

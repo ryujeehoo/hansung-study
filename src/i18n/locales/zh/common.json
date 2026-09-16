@@ -2,7 +2,6 @@
   "vod": "课程",
   "assign": "作业",
   "quiz": "测验",
-
   "setting": "设置",
   "dashboard": "仪表盘",
   "close": "关闭",
@@ -52,7 +51,10 @@
   "percentComplete": "{{percent}}% 完成",
   "error": {
     "occurred": "发生了错误。",
-    "refreshPage": "刷新页面"
+    "refreshPage": "刷新页面",
+    "sessionExpired": "LMS 登录已过期。",
+    "sessionExpiredHint": "重新登录后列表将会加载。",
+    "sessionExpiredAction": "重新登录"
   },
   "noRecords": "没有记录。",
   "empty": {

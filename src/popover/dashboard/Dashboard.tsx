@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import icon from '@/assets/icon.webp';
 import exit from '@/assets/exit.webp';
 import { TAB_TYPE } from '@/types';
-import { OctagonAlert } from 'lucide-react';
+import { LogIn, OctagonAlert } from 'lucide-react';
 import { Spinner } from '@/components/ui/spinner';
 import { useGetCourses } from '@/hooks/useGetCourses';
 import VodList from './components/VodList';
@@ -22,6 +22,7 @@ import { makeVodGroupKey } from '@/lib/generateKey';
 import Setting from './components/Setting';
 import { useHiddenTasks } from '@/hooks/useHiddenTasks';
 
+const LMS_LOGIN_LINK = 'https://learn.hansung.ac.kr/login/index.php';
 const BUBBLE_DISMISS_KEY = 'dotbugi_bubble_dismissed';
 const BUBBLE_DISMISS_DURATION = import.meta.env.VITE_MOCK ? 1000 * 30 : 1000 * 60 * 60; // mock: 30초, prod: 1시간
 
@@ -44,6 +45,7 @@ export default function Dashboard() {
     isPending,
     remainingTime,
     isError,
+    isSessionExpired,
     refreshCourseData,
     addCourseData,
     removeCourseData,
@@ -315,6 +317,18 @@ export default function Dashboard() {
             {isPending ? (
               <div className="flex justify-center items-center h-full">
                 <Spinner className="h-8 w-8" />
+              </div>
+            ) : isSessionExpired ? (
+              <div className="w-full h-full flex flex-col items-center justify-center gap-2 px-6 text-center">
+                <LogIn className="w-12 h-12 text-amber-500" />
+                <p className="pt-4 text-2xl font-semibold text-amber-600">{t('error.sessionExpired')}</p>
+                <p className="text-lg text-zinc-500">{t('error.sessionExpiredHint')}</p>
+                <p
+                  onClick={() => window.open(LMS_LOGIN_LINK, '_blank')}
+                  className="py-4 text-xl font-medium underline text-zinc-500 hover:text-zinc-950 hover:cursor-pointer transition-all duration-200"
+                >
+                  {t('error.sessionExpiredAction')}
+                </p>
               </div>
             ) : isError ? (
               <div className="w-full h-full flex flex-col items-center justify-center gap-2">

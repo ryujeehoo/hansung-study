@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'vitest';
-import { getText, getHref } from '@/lib/fetchHtml';
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import { fetchHtml, getText, getHref } from '@/lib/fetchHtml';
+import { SessionExpiredError, isSessionExpiredError } from '@/lib/sessionExpired';
 
 function el(html: string): Element {
   const div = document.createElement('div');
@@ -71,5 +72,65 @@ describe('getHref', () => {
     const result = getHref(parent, '.link');
     expect(result).toBeTruthy();
     expect(result).toContain('/path/to/page');
+  });
+});
+
+// ── 세션 만료 감지 ──────────────────────────────────────────────────
+
+describe('fetchHtml 세션 만료 감지', () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+    vi.restoreAllMocks();
+  });
+
+  /** fetch 응답 흉내 — redirected/url/body만 쓰므로 최소 형태로 충분하다 */
+  function mockFetch(init: { redirected?: boolean; url?: string; status?: number; body?: string }) {
+    const fn = vi.fn().mockResolvedValue({
+      ok: (init.status ?? 200) < 400,
+      status: init.status ?? 200,
+      redirected: init.redirected ?? false,
+      url: init.url ?? 'https://learn.hansung.ac.kr/course/view.php?id=1',
+      text: async () => init.body ?? '<html><body><div>정상 페이지</div></body></html>',
+    });
+    globalThis.fetch = fn as unknown as typeof globalThis.fetch;
+    return fn;
+  }
+
+  it('로그인 페이지로 리다이렉트되면 SessionExpiredError를 던진다', async () => {
+    mockFetch({ redirected: true, url: 'https://learn.hansung.ac.kr/login/index.php' });
+    await expect(fetchHtml('https://learn.hansung.ac.kr/course/view.php?id=1')).rejects.toBeInstanceOf(
+      SessionExpiredError
+    );
+  });
+
+  it('리다이렉트 없이 로그인 폼이 오면 SessionExpiredError를 던진다', async () => {
+    mockFetch({
+      body: '<html><body><form action="/login/index.php"><input type="password" /></form></body></html>',
+    });
+    await expect(fetchHtml('https://learn.hansung.ac.kr/course/view.php?id=1')).rejects.toBeInstanceOf(
+      SessionExpiredError
+    );
+  });
+
+  it('세션 만료는 재시도하지 않는다 — fetch는 1회만 호출된다', async () => {
+    const fn = mockFetch({ redirected: true, url: 'https://learn.hansung.ac.kr/login/index.php' });
+    await expect(fetchHtml('https://learn.hansung.ac.kr/course/view.php?id=1')).rejects.toThrow();
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  it('정상 페이지는 만료로 오판하지 않고 Document를 반환한다', async () => {
+    mockFetch({ body: '<html><body><div class="ok">강의 목록</div></body></html>' });
+    const doc = await fetchHtml('https://learn.hansung.ac.kr/course/view.php?id=1');
+    expect(doc.querySelector('.ok')?.textContent).toBe('강의 목록');
+  });
+
+  it('세션 만료 에러는 fetch 모듈이 cause로 감싸도 추적된다', async () => {
+    mockFetch({ redirected: true, url: 'https://learn.hansung.ac.kr/login/index.php' });
+    const raw = await fetchHtml('https://learn.hansung.ac.kr/course/view.php?id=1').catch((e) => e);
+    // fetchVodList 등이 실제로 하는 래핑을 재현
+    const wrapped = new Error('VOD 목록 조회 실패', { cause: raw });
+    expect(isSessionExpiredError(wrapped)).toBe(true);
   });
 });

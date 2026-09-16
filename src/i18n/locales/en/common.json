@@ -51,7 +51,10 @@
   "percentComplete": "{{percent}}% Done",
   "error": {
     "occurred": "An error occurred.",
-    "refreshPage": "Refresh Page"
+    "refreshPage": "Refresh Page",
+    "sessionExpired": "Your LMS session has expired.",
+    "sessionExpiredHint": "Log in again and the list will load.",
+    "sessionExpiredAction": "Log in again"
   },
   "noRecords": "No records found.",
   "empty": {

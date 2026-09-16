@@ -8,6 +8,7 @@ import { mergeVodWithAttendance, mergeDueDateItems } from '@/lib/transformCourse
 import { deduplicateInto } from '@/lib/deduplicateInto';
 import { loadMockData } from '@/mocks/loadMockData';
 import { logger } from '@/lib/logger';
+import { isSessionExpiredError } from '@/lib/sessionExpired';
 import {
   REFRESH_INTERVAL_MS,
   CACHE_TTL_MINUTES,
@@ -37,6 +38,7 @@ export function useCourseData(courses: CourseBase[]) {
   const [isPending, setIsPending] = useState(false);
   const [remainingTime, setRemainingTime] = useState(0);
   const [isError, setIsError] = useState(false);
+  const [isSessionExpired, setIsSessionExpired] = useState(false);
   const [pendingCourseIds, setPendingCourseIds] = useState<Set<string>>(new Set());
 
   const useMockData = import.meta.env.VITE_MOCK && !import.meta.env.VITE_MOCK_COURSES;
@@ -72,6 +74,7 @@ export function useCourseData(courses: CourseBase[]) {
 
     try {
       setIsError(false);
+      setIsSessionExpired(false);
       setIsPending(true);
       const fetchedAt = Date.now();
 
@@ -124,6 +127,12 @@ export function useCourseData(courses: CourseBase[]) {
           logger.course.warn(`[${courses[i].courseId}] 강의 데이터 수집 실패`, result.reason);
         }
       });
+
+      // 세션이 끊기면 전 과목이 같이 실패한다. 캐시된 데이터는 그대로 두고 재로그인을 안내한다
+      if (settledCourses.some((r) => r.status === 'rejected' && isSessionExpiredError(r.reason))) {
+        setIsSessionExpired(true);
+        return;
+      }
 
       // 전 과목이 실패했을 때만 에러로 처리한다
       if (courses.length > 0 && failedCourseIds.size === courses.length) {
@@ -335,6 +344,7 @@ export function useCourseData(courses: CourseBase[]) {
     remainingTime,
     refreshTime,
     isError,
+    isSessionExpired,
     refreshCourseData,
     addCourseData,
     removeCourseData,

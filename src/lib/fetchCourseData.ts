@@ -12,6 +12,7 @@ import { fetchAssign } from './fetchAssign';
 import { fetchQuiz } from './fetchQuiz';
 import { Quiz } from '@/types';
 import { logger } from './logger';
+import { isSessionExpiredError } from './sessionExpired';
 
 function settled<T>(result: PromiseSettledResult<T>, fallback: T, courseId: string): T {
   if (result.status === 'fulfilled') return result.value;
@@ -35,6 +36,12 @@ export const scrapeCourseData = async (courseId: string, cachedQuizzes?: Quiz[],
     fetchAssign(getAssignPageLink(courseId)),
     fetchQuiz(getQuizPageLink(courseId), cachedSubmitMap),
   ]);
+
+  // 세션이 끊겼으면 전 요청이 같이 실패한다. 빈 결과로 화면을 덮어쓰지 않도록 즉시 올린다
+  const sessionExpired = results.find((r) => r.status === 'rejected' && isSessionExpiredError(r.reason));
+  if (sessionExpired) {
+    throw (sessionExpired as PromiseRejectedResult).reason;
+  }
 
   const vodAttendanceRaw = settled(results[0], null, courseId);
   const vodProgress = settled(results[1], [], courseId);

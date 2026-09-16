@@ -51,7 +51,10 @@
   "percentComplete": "{{percent}}% 완료",
   "error": {
     "occurred": "오류가 발생했습니다.",
-    "refreshPage": "페이지 새로고침"
+    "refreshPage": "페이지 새로고침",
+    "sessionExpired": "LMS 로그인이 풀렸습니다.",
+    "sessionExpiredHint": "다시 로그인하면 목록이 채워집니다.",
+    "sessionExpiredAction": "다시 로그인하기"
   },
   "noRecords": "기록이 존재하지 않습니다.",
   "empty": {

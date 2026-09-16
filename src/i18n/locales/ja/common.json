@@ -51,7 +51,10 @@
   "percentComplete": "{{percent}}% 完了",
   "error": {
     "occurred": "エラーが発生しました。",
-    "refreshPage": "ページを更新"
+    "refreshPage": "ページを更新",
+    "sessionExpired": "LMSのログインが切れました。",
+    "sessionExpiredHint": "再度ログインすると一覧が読み込まれます。",
+    "sessionExpiredAction": "再ログイン"
   },
   "noRecords": "記録がありません。",
   "empty": {
